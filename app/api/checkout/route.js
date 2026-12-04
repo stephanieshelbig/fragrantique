@@ -238,7 +238,7 @@ export async function POST(req) {
             price_data: {
               currency,
               unit_amount: taxCents,
-              product_data: { name: 'Sales tax (7%)' },
+              product_data: { name: 'Sales tax (9%)' },
             },
           }
         : null;
