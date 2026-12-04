@@ -318,7 +318,7 @@ export default function CartPage() {
     🔒 Secure Checkout — You’ll be taken to our secure payment provider to
     complete your purchase. Fragrantique does not receive, access, or store
     your credit card or other payment information on our servers. Your payment
-    details are handled securely by our payment processor.
+    details are handled securely by our payment processor (Stripe®).
   </p>
 </div>
           {msg && (
