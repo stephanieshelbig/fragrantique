@@ -247,7 +247,8 @@ export default function CartPage() {
           ))}
 
           
-<div className="p-4 border rounded bg-white space-y-3">
+  {/*hidden Discount Code field
+  <div className="p-4 border rounded bg-white space-y-3">
   <div className="font-semibold">Discount Code</div>
 
   <div className="flex gap-2">
@@ -278,7 +279,7 @@ export default function CartPage() {
     </div>
   )}
 </div>
-
+*/}
 
           <div className="p-4 border rounded bg-white space-y-1">
             <div className="flex justify-between">
