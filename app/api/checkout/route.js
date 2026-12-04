@@ -167,7 +167,7 @@ export async function POST(req) {
     }
 
     const BASE_SHIPPING_CENTS = 650;
-    const TAX_RATE = 0.07;
+    const TAX_RATE = 0.09;
 
     let discountCents = 0;
     let discountedLineTotals = [...lineTotals];
