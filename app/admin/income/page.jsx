@@ -1,3 +1,99 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { supabase } from '@/lib/supabase';
+
+const ADMIN_EMAILS = ['stephanieshelbig@gmail.com'];
+const money = (cents) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(Number(cents || 0) / 100);
+const currentMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Phoenix', year: 'numeric', month: '2-digit' }).format(new Date()).replace(/^(\d{4})-(\d{2})$/, '$1-$2');
+const columns = [
+  ['order_count', 'Orders', (v) => Number(v || 0).toLocaleString()],
+  ['subtotal_cents', 'Subtotal', money],
+  ['tax_cents', 'Tax', money],
+  ['shipping_cents', 'Shipping', money],
+  ['total_cents', 'Total Income', money],
+  ['expense_cents', 'Expenses', money],
+];
+
+function weeksForMonth(month, weeklyRows) {
+  if (!/^\d{4}-\d{2}$/.test(month)) return [];
+  const [year, monthNumber] = month.split('-').map(Number);
+  if (monthNumber < 1 || monthNumber > 12) return [];
+  const days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const count = Math.ceil(days / 7);
+  const byWeek = new Map(weeklyRows.filter((row) => row.month === month).map((row) => [Number(row.week_number), row]));
+  const shortMonth = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(year, monthNumber - 1, 1)));
+
+  return Array.from({ length: count }, (_, index) => {
+    const weekNumber = index + 1;
+    const start = index * 7 + 1;
+    const end = Math.min(start + 6, days);
+    const row = byWeek.get(weekNumber) || {};
+    return {
+      ...Object.fromEntries(columns.map(([key]) => [key, Number(row[key] || 0)])),
+      month,
+      week_number: weekNumber,
+      label: `Week ${weekNumber}`,
+      range: `${shortMonth} ${start}–${end}`,
+    };
+  });
+}
+
+export default function AdminIncomePage() {
+  const [auth, setAuth] = useState('checking');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [rows, setRows] = useState([]);
+  const [weeklyRows, setWeeklyRows] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [drafts, setDrafts] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
+  const [view, setView] = useState('monthly');
+  const [month, setMonth] = useState(currentMonth);
+  const [year, setYear] = useState(currentMonth().slice(0, 4));
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user || !ADMIN_EMAILS.includes((user.email || '').toLowerCase())) {
+          if (active) { setAuth('denied'); setLoading(false); }
+          return;
+        }
+        if (active) setAuth('allowed');
+        const [monthlyResult, weeklyResult, expenseResult] = await Promise.all([
+          supabase.rpc('admin_monthly_income'),
+          supabase.rpc('admin_weekly_income'),
+          supabase.from('admin_income_expenses').select('month, week_number, expense_cents'),
+        ]);
+        if (monthlyResult.error) throw monthlyResult.error;
+        if (weeklyResult.error) throw weeklyResult.error;
+        if (expenseResult.error) throw expenseResult.error;
+        if (active) {
+          setRows(monthlyResult.data || []);
+          setWeeklyRows(weeklyResult.data || []);
+          setExpenses(expenseResult.data || []);
+        }
+      } catch (e) {
+        if (active) setError(e.message || 'Unable to load income.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, []);
+
+  const displayed = useMemo(() => {
+    if (view === 'monthly') return weeksForMonth(month, weeklyRows).map(r => ({
+      ...r, expense_cents: Number(expenses.find(e => e.month === r.month && Number(e.week_number) === r.week_number)?.expense_cents || 0),
+    }));
+    const months = new Map(rows.filter(r => r.month.startsWith(`${year}-`)).map(r => [r.month, { ...r, expense_cents: 0 }]));
+    for (const e of expenses.filter(e => e.month.startsWith(`${year}-`))) {
+      const r = months.get(e.month) || { month: e.month, expense_cents: 0 };
       r.expense_cents += Number(e.expense_cents || 0);
       months.set(e.month, r);
     }
