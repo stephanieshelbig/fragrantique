@@ -139,7 +139,7 @@ export default function WhatsNewPage() {
               : fragrances.length > 28
                 ? `Explore all ${fragrances.length} fragrances added in the last 30 days.`
                 : fragrances.length === 28
-                  ? "Explore our 28 most recently added fragrances."
+                  ? "Explore our most recently added fragrances."
                   : "Explore our most recently added fragrances."}
           </p>
         </div>
