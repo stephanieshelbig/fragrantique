@@ -52,7 +52,7 @@ export default function WhatsNewPage() {
           offset += data.length;
         }
 
-        if (recent.length >= 25) {
+        if (recent.length >= 28) {
           setFragrances(recent);
         } else {
           const { data, error } = await supabase
@@ -60,7 +60,7 @@ export default function WhatsNewPage() {
             .select(columns)
             .order("created_at", { ascending: false, nullsFirst: false })
             .order("id", { ascending: true })
-            .limit(25);
+            .limit(28);
 
           if (error) throw error;
           setFragrances(data || []);
@@ -94,9 +94,9 @@ export default function WhatsNewPage() {
           <p className="mt-3 text-[#182A39]/75">
             {loading
               ? "Explore my newest fragrances."
-              : fragrances.length > 25
+              : fragrances.length > 28
                 ? `Explore all ${fragrances.length} fragrances added in the last 30 days.`
-                : fragrances.length === 25
+                : fragrances.length === 28
                   ? "Explore my most recently added fragrances."
                   : "Explore my most recently added fragrances."}
           </p>
