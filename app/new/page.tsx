@@ -17,8 +17,49 @@ type Fragrance = {
   image_url: string | null;
   image_url_transparent: string | null;
   created_at: string | null;
-  accords: string[] | string | null;
+  accords: unknown;
 };
+
+function normalizeAccords(value: unknown): string[] {
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (!text) return [];
+    if (text.startsWith("[") || text.startsWith("{")) {
+      try {
+        return normalizeAccords(JSON.parse(text));
+      } catch {
+        return [];
+      }
+    }
+    return text.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 3);
+  }
+
+  if (Array.isArray(value)) {
+    const names = value.flatMap((item: unknown) => {
+      if (typeof item === "string") return [item.trim()];
+      if (item && typeof item === "object") {
+        const record = item as Record<string, unknown>;
+        const name = [record.name, record.accord, record.label, record.accord_name]
+          .find((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
+        return name ? [name.trim()] : [];
+      }
+      return [];
+    });
+    return [...new Set(names.filter(Boolean))].slice(0, 3);
+  }
+
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const name = [record.name, record.accord, record.label, record.accord_name]
+      .find((entry): entry is string => typeof entry === "string" && entry.trim().length > 0);
+    if (name) return [name.trim()];
+    return Object.entries(record)
+      .filter(([, weight]) => typeof weight === "number" && Number.isFinite(weight))
+      .sort((a, b) => Number(b[1]) - Number(a[1]))
+      .map(([name]) => name.trim()).filter(Boolean).slice(0, 3);
+  }
+  return [];
+}
 
 export default function WhatsNewPage() {
   const [fragrances, setFragrances] = useState<Fragrance[]>([]);
@@ -117,14 +158,7 @@ export default function WhatsNewPage() {
               const image =
                 fragrance.image_url_transparent || fragrance.image_url || "";
 
-              const accords = (Array.isArray(fragrance.accords)
-                ? fragrance.accords
-                : typeof fragrance.accords === "string"
-                  ? fragrance.accords.split(",")
-                  : [])
-                .map((accord) => accord.trim())
-                .filter(Boolean)
-                .slice(0, 3);
+              const accords = normalizeAccords(fragrance.accords);
 
               return (
                 <Link
