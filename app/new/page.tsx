@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -23,34 +23,58 @@ export default function WhatsNewPage() {
   const [fragrances, setFragrances] = useState<Fragrance[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const thirtyDaysAgo = useMemo(() => {
-    const date = new Date();
-    date.setDate(date.getDate() - 30);
-    return date.toISOString();
-  }, []);
-
   useEffect(() => {
     async function loadNewFragrances() {
       setLoading(true);
 
-      const { data, error } = await supabase
-        .from("fragrances")
-        .select("id, brand, name, image_url, image_url_transparent, created_at")
-        .gte("created_at", thirtyDaysAgo)
-        .order("created_at", { ascending: false });
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 30);
+      const thirtyDaysAgo = cutoff.toISOString();
+      const columns = "id, brand, name, image_url, image_url_transparent, created_at";
 
-      if (error) {
+      try {
+        const recent: Fragrance[] = [];
+        const pageSize = 100;
+
+        // Fetch every fragrance added in the last 30 days, in batches.
+        for (let offset = 0; ; ) {
+          const { data, error } = await supabase
+            .from("fragrances")
+            .select(columns)
+            .gte("created_at", thirtyDaysAgo)
+            .order("created_at", { ascending: false, nullsFirst: false })
+            .order("id", { ascending: true })
+            .range(offset, offset + pageSize - 1);
+
+          if (error) throw error;
+          if (!data || data.length === 0) break;
+          recent.push(...data);
+          offset += data.length;
+        }
+
+        if (recent.length >= 25) {
+          setFragrances(recent);
+        } else {
+          const { data, error } = await supabase
+            .from("fragrances")
+            .select(columns)
+            .order("created_at", { ascending: false, nullsFirst: false })
+            .order("id", { ascending: true })
+            .limit(25);
+
+          if (error) throw error;
+          setFragrances(data || []);
+        }
+      } catch (error) {
         console.error("Error loading new fragrances:", error);
         setFragrances([]);
-      } else {
-        setFragrances(data || []);
       }
 
       setLoading(false);
     }
 
     loadNewFragrances();
-  }, [thirtyDaysAgo]);
+  }, []);
 
   return (
     <main className="min-h-screen bg-[#fdfcf9] px-4 py-10">
@@ -68,7 +92,13 @@ export default function WhatsNewPage() {
           </h1>
 
           <p className="mt-3 text-[#182A39]/75">
-            Fragrances added in the last 30 days
+            {loading
+              ? "Explore my newest fragrances."
+              : fragrances.length > 25
+                ? `Explore all ${fragrances.length} fragrances added in the last 30 days.`
+                : fragrances.length === 25
+                  ? "Explore my most recently added fragrances."
+                  : "Explore my most recently added fragrances."}
           </p>
         </div>
 
@@ -77,7 +107,7 @@ export default function WhatsNewPage() {
         ) : fragrances.length === 0 ? (
           <div className="rounded-3xl border border-[#ead9b8] bg-white/90 p-8 text-center shadow-sm">
             <p className="text-[#182A39]">
-              No fragrances have been added in the last 30 days.
+              No fragrances have been added yet.
             </p>
           </div>
         ) : (
