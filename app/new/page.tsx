@@ -190,15 +190,8 @@ export default function WhatsNewPage() {
                       {fragrance.name || "Unnamed Fragrance"}
                     </div>
                     {accords.length > 0 && (
-                      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-                        {accords.map((accord, index) => (
-                          <span
-                            key={`${accord}-${index}`}
-                            className="rounded-full border border-[#ead9b8] bg-[#fff8ee] px-2.5 py-1 text-xs capitalize text-[#182A39]/80"
-                          >
-                            {accord}
-                          </span>
-                        ))}
+                      <div className="mt-2 text-xs capitalize text-[#182A39]/70">
+                        {accords.join(", ")}
                       </div>
                     )}
                   </div>
