@@ -17,6 +17,7 @@ type Fragrance = {
   image_url: string | null;
   image_url_transparent: string | null;
   created_at: string | null;
+  accords: string[] | string | null;
 };
 
 export default function WhatsNewPage() {
@@ -30,7 +31,7 @@ export default function WhatsNewPage() {
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - 30);
       const thirtyDaysAgo = cutoff.toISOString();
-      const columns = "id, brand, name, image_url, image_url_transparent, created_at";
+      const columns = "id, brand, name, image_url, image_url_transparent, created_at, accords";
 
       try {
         const recent: Fragrance[] = [];
@@ -93,12 +94,12 @@ export default function WhatsNewPage() {
 
           <p className="mt-3 text-[#182A39]/75">
             {loading
-              ? "Explore my newest fragrances."
+              ? "Explore our newest fragrances."
               : fragrances.length > 28
                 ? `Explore all ${fragrances.length} fragrances added in the last 30 days.`
                 : fragrances.length === 28
-                  ? "Explore my most recently added fragrances."
-                  : "Explore my most recently added fragrances."}
+                  ? "Explore our 28 most recently added fragrances."
+                  : "Explore our most recently added fragrances."}
           </p>
         </div>
 
@@ -115,6 +116,15 @@ export default function WhatsNewPage() {
             {fragrances.map((fragrance) => {
               const image =
                 fragrance.image_url_transparent || fragrance.image_url || "";
+
+              const accords = (Array.isArray(fragrance.accords)
+                ? fragrance.accords
+                : typeof fragrance.accords === "string"
+                  ? fragrance.accords.split(",")
+                  : [])
+                .map((accord) => accord.trim())
+                .filter(Boolean)
+                .slice(0, 3);
 
               return (
                 <Link
@@ -145,6 +155,18 @@ export default function WhatsNewPage() {
                     <div className="mt-1 text-base font-semibold text-[#182A39]">
                       {fragrance.name || "Unnamed Fragrance"}
                     </div>
+                    {accords.length > 0 && (
+                      <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                        {accords.map((accord, index) => (
+                          <span
+                            key={`${accord}-${index}`}
+                            className="rounded-full border border-[#ead9b8] bg-[#fff8ee] px-2.5 py-1 text-xs capitalize text-[#182A39]/80"
+                          >
+                            {accord}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </Link>
               );
