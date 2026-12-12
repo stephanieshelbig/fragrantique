@@ -45,7 +45,7 @@ function normalizeAccords(value: unknown): string[] {
       }
       return [];
     });
-    return [...new Set(names.filter(Boolean))].slice(0, 3);
+    return Array.from(new Set(names.filter(Boolean))).slice(0, 3);
   }
 
   if (value && typeof value === "object") {
