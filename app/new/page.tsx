@@ -190,7 +190,7 @@ export default function WhatsNewPage() {
                       {fragrance.name || "Unnamed Fragrance"}
                     </div>
                     {accords.length > 0 && (
-                      <div className="mt-2 text-xs capitalize text-[#182A39]/70">
+                      <div className="mt-2 text-sm font-medium italic capitalize text-[#A32D46]">
                         {accords.join(", ")}
                       </div>
                     )}
