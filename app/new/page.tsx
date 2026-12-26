@@ -135,12 +135,12 @@ export default function WhatsNewPage() {
 
           <p className="mt-3 text-[#182A39]/75">
             {loading
-              ? "Explore our newest fragrances."
+              ? "Explore my newest fragrances."
               : fragrances.length > 28
                 ? `Explore all ${fragrances.length} fragrances added in the last 30 days.`
                 : fragrances.length === 28
-                  ? "Explore our most recently added fragrances."
-                  : "Explore our most recently added fragrances."}
+                  ? "Explore the most recently added fragrances."
+                  : "Explore the most recently added fragrances."}
           </p>
         </div>
 
